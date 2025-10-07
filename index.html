@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three.js Solar System Orrery</title>
+    <style>
+        body {
+            margin: 0;
+        }
+
+        canvas {
+            display: block;
+        }
+    </style>
+    <!--
+        Use ES module imports in `script.js`. Three.js and example utilities
+        (like OrbitControls) are provided as ES modules under 'examples/jsm'.
+        We avoid loading deprecated build files (three.min.js) which no longer
+        export globals in recent releases. The application module will import
+        what it needs directly.
+    -->
+    <script type="importmap">
+        {
+            "imports": {
+            "three": "https://unpkg.com/three@0.148.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.148.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+
+<body>
+    <script type="module" src="/src/script.js" defer></script>
+    <div id="solarContainer">
+    </div>
+</body>
+
+</html>

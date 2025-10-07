@@ -1,0 +1,82 @@
+[
+    {
+        "name": "Sun",
+        "radius": 2.0,
+        "orbitalRadius": 0.00001,
+        "orbitalSpeed": 0.00001,
+        "spinSpeed": 0.001,
+        "texture": "textures/sun.jpg"
+    },
+    {
+        "name": "Mercury",
+        "radius": 0.4,
+        "orbitalRadius": 5.0,
+        "orbitalSpeed": 0.0015,
+        "spinSpeed": 0.005,
+        "texture": "textures/mercury.jpg"
+    },
+    {
+        "name": "Venus",
+        "radius": 0.9,
+        "orbitalRadius": 7.0,
+        "orbitalSpeed": 0.0012,
+        "spinSpeed": 0.008,
+        "texture": "textures/venus.jpg"
+    },
+    {
+        "name": "Earth",
+        "radius": 1.0,
+        "orbitalRadius": 10.0,
+        "orbitalSpeed": 0.001,
+        "spinSpeed": 0.01,
+        "texture": "textures/earth.jpg"
+    },
+    {
+        "name": "Mars",
+        "radius": 0.5,
+        "orbitalRadius": 15.0,
+        "orbitalSpeed": 0.0008,
+        "spinSpeed": 0.01,
+        "texture": "textures/mars.jpg"
+    },
+    {
+        "name": "Jupiter",
+        "radius": 1.5,
+        "orbitalRadius": 25.0,
+        "orbitalSpeed": 0.0005,
+        "spinSpeed": 0.02,
+        "texture": "textures/jupiter.jpg"
+    },
+    {
+        "name": "Saturn",
+        "radius": 1.2,
+        "orbitalRadius": 35.0,
+        "orbitalSpeed": 0.0004,
+        "spinSpeed": 0.015,
+        "texture": "textures/saturn.jpg"
+    },
+    {
+        "name": "Uranus",
+        "radius": 1.0,
+        "orbitalRadius": 45.0,
+        "orbitalSpeed": 0.0003,
+        "spinSpeed": 0.01,
+        "texture": "textures/uranus.jpg"
+    },
+    {
+        "name": "Neptune",
+        "radius": 1.0,
+        "orbitalRadius": 55.0,
+        "orbitalSpeed": 0.0002,
+        "spinSpeed": 0.01,
+        "texture": "textures/neptune.jpg"
+    },
+    {
+        "name": "Pluto",
+        "radius": 0.3,
+        "orbitalRadius": 65.0,
+        "orbitalSpeed": 0.0001,
+        "spinSpeed": 0.008,
+        "texture": "textures/pluto.jpg"
+    }
+]
