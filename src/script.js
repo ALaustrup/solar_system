@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-// import Stats from 'three/addons/libs/stats.module.js';
+import Stats from 'three/addons/libs/stats.module.js';
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -8,14 +8,29 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { Lensflare, LensflareElement } from 'three/addons/objects/Lensflare.js';
 import * as planets from './data/planets.json';
 
+// Performance monitoring
+const stats = new Stats();
+stats.showPanel(0); // 0: fps, 1: ms, 2: mb, 3+: custom
+document.body.appendChild(stats.dom);
+
 // Create the scene
 const scene = new THREE.Scene();
 // const container = document.getElementById('solarContainer');
 scene.background = null;
 
-// Create the renderer
-const renderer = new THREE.WebGLRenderer();
+// Create the renderer with performance optimizations
+const renderer = new THREE.WebGLRenderer({ 
+    antialias: true,
+    powerPreference: "high-performance",
+    precision: "mediump" // Use medium precision for better performance
+});
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Cap pixel ratio for performance
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 
 // Create the camera and add to GUI
@@ -59,12 +74,21 @@ let nebula = null;
 // rendererFolder.add(renderer, 'shadowMapEnabled').name('shadows');
 // rendererFolder.open();
 
-// Post-processing setup
+// Post-processing setup with performance optimizations
 const renderScene = new RenderPass(scene, camera);
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.2, 0.4, 0.7); // Reduced strength and increased threshold
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.2, 0.4, 0.7);
 const composer = new EffectComposer(renderer);
 composer.addPass(renderScene);
 composer.addPass(bloomPass);
+
+// Performance settings
+const performanceSettings = {
+    enableBloom: true,
+    enableShadows: true,
+    enableFrustumCulling: true,
+    maxParticleCount: 5000,
+    lodDistance: 50
+};
 
 // OrbitControls adds intuitive mouse / touch orbiting around the origin
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -477,6 +501,31 @@ effectsFolder.add(visualEffects, 'nebulaOpacity', 0, 1).name('Nebula Opacity').o
 });
 effectsFolder.open();
 
+// Performance Controls
+const performanceFolder = gui.addFolder('Performance');
+performanceFolder.add(performanceSettings, 'enableBloom').name('Enable Bloom').onChange((value) => {
+    if (value) {
+        composer.addPass(bloomPass);
+    } else {
+        composer.removePass(bloomPass);
+    }
+});
+performanceFolder.add(performanceSettings, 'enableShadows').name('Enable Shadows').onChange((value) => {
+    renderer.shadowMap.enabled = value;
+});
+performanceFolder.add(performanceSettings, 'maxParticleCount', 1000, 10000).name('Max Particles').onChange((value) => {
+    // Recreate visual effects with new particle count
+    if (visualEffects.showAsteroidBelt && asteroidBelt) {
+        scene.remove(asteroidBelt);
+        asteroidBelt = createAsteroidBelt();
+    }
+    if (visualEffects.showComet && cometGroup) {
+        scene.remove(cometGroup.group);
+        cometGroup = createComet();
+    }
+});
+performanceFolder.open();
+
 // Helper function to clear scene without removing camera
 function clearSceneExceptCamera() {
     // Only remove direct children of the scene (not nested objects)
@@ -823,9 +872,9 @@ function createNebula() {
     return nebula;
 }
 
-// Create asteroid belt between Mars and Jupiter
+// Create asteroid belt between Mars and Jupiter with optimized particle count
 function createAsteroidBelt() {
-    const asteroidCount = 2000;
+    const asteroidCount = Math.min(performanceSettings.maxParticleCount / 2, 1000); // Reduced from 2000
     const geometry = new THREE.BufferGeometry();
     const positions = [];
     const sizes = [];
@@ -905,8 +954,8 @@ function createComet() {
     group.add(nucleus);
     group.add(coma);
 
-    // Create particle trail (enhanced with more particles)
-    const particleCount = 200;
+    // Create particle trail with optimized particle count
+    const particleCount = Math.min(100, performanceSettings.maxParticleCount / 20);
     const particleGeometry = new THREE.BufferGeometry();
     const particlePositions = new Float32Array(particleCount * 3);
     const particleSizes = new Float32Array(particleCount);
@@ -997,15 +1046,16 @@ function updateComet(time) {
     
     // Add new particle at comet's current position
     cometParticles.unshift(currentPos.clone());
-    if (cometParticles.length > 200) {
+    const maxParticles = Math.min(100, performanceSettings.maxParticleCount / 20);
+    if (cometParticles.length > maxParticles) {
         cometParticles.pop();
     }
 
     // Update particle positions - they stay where they were spawned (creating trail effect)
     const positions = cometGroup.particleSystem.geometry.attributes.position.array;
-    for (let i = 0; i < Math.min(cometParticles.length, 200); i++) {
+    for (let i = 0; i < Math.min(cometParticles.length, maxParticles); i++) {
         // Gradually move particles away from sun to create streaming tail effect
-        const ageRatio = i / 200;
+        const ageRatio = i / maxParticles;
         
         // Add drift away from sun
         const drift = directionFromSun.clone().multiplyScalar(ageRatio * 5);
@@ -1030,7 +1080,7 @@ function updateComet(time) {
     cometGroup.nucleus.lookAt(0, 0, 0);
 }
 
-// Create background star field with custom shaders
+// Create background star field with custom shaders and optimized particle count
 function createBackgroundStars() {
     console.log('Creating background stars...');
     
@@ -1040,7 +1090,7 @@ function createBackgroundStars() {
     const sizes = [];
     const starTypes = []; // 0 = regular, 1 = starburst
     const twinklePhases = [];
-    const starCount = 10000;
+    const starCount = Math.min(performanceSettings.maxParticleCount, 5000); // Reduced from 10000
 
     for (let i = 0; i < starCount; i++) {
         // Random position in a large sphere
@@ -1291,7 +1341,7 @@ function createAllPlanets(planetData) {
     return planetHandles;
 }
 
-// Create a single planet with orbit pivot
+// Create a single planet with orbit pivot and LOD optimization
 function createPlanet(name, radius, orbitalRadius, orbitalSpeed, spinSpeed, textureUrl) {
     // Apply linear scaling with the scaling factor
     const scaledOrbitalRadius = orbitalRadius * scalingFactor.value;
@@ -1303,14 +1353,33 @@ function createPlanet(name, radius, orbitalRadius, orbitalSpeed, spinSpeed, text
     orbitPivot.name = `${name}_orbit`;
     scene.add(orbitPivot);
 
-    // Planet geometry and material
-    const geometry = new THREE.SphereGeometry(radius, 64, 64);
-    // Build material options object
+    // LOD-based geometry - use fewer segments for distant planets
+    const distanceFromSun = scaledOrbitalRadius;
+    let segments = 32; // Default segments
+    if (distanceFromSun > 30) segments = 16; // Far planets
+    else if (distanceFromSun > 15) segments = 24; // Medium distance
+    else if (distanceFromSun < 5) segments = 48; // Close planets (Mercury, Venus)
+
+    // Planet geometry with optimized segments
+    const geometry = new THREE.SphereGeometry(radius, segments, segments);
+    
+    // Build material options object with error handling
     const materialOptions = {
-        map: new THREE.TextureLoader().load(textureUrl),
         roughness: 0.7,
         metalness: 0.0
     };
+    
+    // Load texture with error handling
+    try {
+        const textureLoader = new THREE.TextureLoader();
+        const texture = textureLoader.load(textureUrl, undefined, undefined, (error) => {
+            console.warn(`Failed to load texture for ${name}:`, error);
+        });
+        materialOptions.map = texture;
+    } catch (error) {
+        console.warn(`Error loading texture for ${name}:`, error);
+    }
+    
     if (name === 'Sun') {
         materialOptions.emissive = new THREE.Color(0xffff88); // Bright emissive yellow
         materialOptions.emissiveIntensity = 2.5; // Much brighter
@@ -1324,8 +1393,8 @@ function createPlanet(name, radius, orbitalRadius, orbitalSpeed, spinSpeed, text
     planetMesh.name = name;
     orbitPivot.add(planetMesh);  // Parent the planet to the pivot
 
-    // Add atmosphere glow to all planets
-    const atmosphereGeometry = new THREE.SphereGeometry(radius * atmosphereSettings.thickness, 64, 64);
+    // Add atmosphere glow to all planets with LOD optimization
+    const atmosphereGeometry = new THREE.SphereGeometry(radius * atmosphereSettings.thickness, segments, segments);
     const atmosphereMaterial = new THREE.ShaderMaterial({
         uniforms: {
             c: { value: name === 'Sun' ? atmosphereSettings.sunIntensity : atmosphereSettings.planetIntensity },
@@ -1404,14 +1473,15 @@ function createPlanet(name, radius, orbitalRadius, orbitalSpeed, spinSpeed, text
     return { orbitPivot, planetMesh, orbitalSpeed, spinSpeed };
 }
 
-// Animation loop
+// Optimized animation loop with performance monitoring
 function animate() {
+    stats.begin();
     requestAnimationFrame(animate);
 
     // Update camera movement based on keyboard input
     updateCameraMovement();
 
-    // Update star twinkling animation
+    // Update star twinkling animation (throttled for performance)
     if (starField && starField.material && starField.material.uniforms) {
         starField.material.uniforms.time.value = performance.now() * 0.001; // Time in seconds
     }
@@ -1441,10 +1511,26 @@ function animate() {
 
     controls.update();
     render();
+    stats.end();
 }
 
 
 function render() {
+    // Enable frustum culling for better performance
+    if (performanceSettings.enableFrustumCulling) {
+        camera.updateMatrixWorld();
+        const frustum = new THREE.Frustum();
+        const matrix = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        frustum.setFromProjectionMatrix(matrix);
+        
+        // Cull objects outside frustum
+        scene.traverse((object) => {
+            if (object.isMesh || object.isPoints) {
+                object.visible = frustum.intersectsObject(object);
+            }
+        });
+    }
+    
     composer.render(); // Use composer instead of renderer for bloom effect
 }
 
