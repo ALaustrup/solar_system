@@ -171,3 +171,7 @@ The project is organized into several key files and directories:
 
 ## Acknowledgments
 This project utilizes Three.js, a powerful library for 3D graphics in the browser. Special thanks to the creators of the textures and models used in this project.
+
+---
+
+by ASTRA MATRIX
